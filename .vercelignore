@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.env
+.env.local
+.env*.local
+ml_cache
+scripts
+**/__pycache__
+*.pyc
+models/vit-indian-food-46/*.onnx
+models/ensemble/bharat15_int8.onnx
+models/ensemble/dima80_int8.onnx
+models/ensemble/krithiga20_int8.onnx
