@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import * as ort from "onnxruntime-node";
+import { pathToFileURL } from "node:url";
+import * as ort from "onnxruntime-web";
 import sharp from "sharp";
+import { isYoloAvailable } from "./model-status";
 
 interface YoloConfig {
   imgsz: number;
@@ -21,14 +23,6 @@ export interface YoloBoxDetection {
 let cachedYoloSession: ort.InferenceSession | null = null;
 let cachedYoloConfig: YoloConfig | null = null;
 
-export function isYoloAvailable(): boolean {
-  const dir = path.join(/*turbopackIgnore: true*/ process.cwd(), "models", "yolo-indian-food");
-  return (
-    fs.existsSync(path.join(dir, "yolov8n_indian_20.onnx")) &&
-    fs.existsSync(path.join(dir, "config.json"))
-  );
-}
-
 async function ensureYoloLoaded(): Promise<{
   session: ort.InferenceSession;
   config: YoloConfig;
@@ -36,13 +30,24 @@ async function ensureYoloLoaded(): Promise<{
   if (cachedYoloSession && cachedYoloConfig) {
     return { session: cachedYoloSession, config: cachedYoloConfig };
   }
+  ort.env.wasm.numThreads = 1;
+  const distDir = path.join(
+    /*turbopackIgnore: true*/ process.cwd(),
+    "node_modules",
+    "onnxruntime-web",
+    "dist"
+  );
+  if (fs.existsSync(distDir)) {
+    ort.env.wasm.wasmPaths = pathToFileURL(distDir).href + "/";
+  }
   const dir = path.join(/*turbopackIgnore: true*/ process.cwd(), "models", "yolo-indian-food");
   const onnxPath = path.join(dir, "yolov8n_indian_20.onnx");
   const cfgPath = path.join(dir, "config.json");
   cachedYoloConfig = JSON.parse(fs.readFileSync(cfgPath, "utf8")) as YoloConfig;
-  cachedYoloSession = await ort.InferenceSession.create(onnxPath, {
-    executionProviders: ["cpu"],
-  });
+  cachedYoloSession = await ort.InferenceSession.create(
+    new Uint8Array(fs.readFileSync(onnxPath)),
+    { executionProviders: ["wasm"] }
+  );
   return { session: cachedYoloSession, config: cachedYoloConfig };
 }
 

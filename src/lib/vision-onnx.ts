@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import * as ort from "onnxruntime-node";
+import { pathToFileURL } from "node:url";
+import * as ort from "onnxruntime-web";
 import sharp from "sharp";
 import { calculateFoodMacros } from "./macro-math";
 import { resolveVisionClass } from "./nutrition-db";
@@ -10,6 +11,22 @@ import type {
   VisionDetectedItem,
 } from "./types";
 import { detectDishesWithYolo } from "./vision-yolo";
+
+let wasmConfigured = false;
+function configureWasmOnce() {
+  if (wasmConfigured) return;
+  wasmConfigured = true;
+  ort.env.wasm.numThreads = 1;
+  const distDir = path.join(
+    /*turbopackIgnore: true*/ process.cwd(),
+    "node_modules",
+    "onnxruntime-web",
+    "dist"
+  );
+  if (fs.existsSync(distDir)) {
+    ort.env.wasm.wasmPaths = pathToFileURL(distDir).href + "/";
+  }
+}
 
 interface EnsembleModelEntry {
   key: string;
@@ -105,13 +122,15 @@ async function ensureEnsembleLoaded(singleOnly = false): Promise<{
   manifest: EnsembleManifest;
   loaded: LoadedModel[];
 }> {
+  configureWasmOnce();
   if (singleOnly) {
     const fb = buildFallbackManifest();
     const mPath = path.join(/*turbopackIgnore: true*/ process.cwd(), fb.models[0].onnxPath);
     if (fs.existsSync(mPath)) {
-      const sess = await ort.InferenceSession.create(mPath, {
-        executionProviders: ["cpu"],
-      });
+      const sess = await ort.InferenceSession.create(
+        new Uint8Array(fs.readFileSync(mPath)),
+        { executionProviders: ["wasm"] }
+      );
       return { manifest: fb, loaded: [{ entry: fb.models[0], session: sess }] };
     }
   }
@@ -135,9 +154,10 @@ async function ensureEnsembleLoaded(singleOnly = false): Promise<{
   for (const entry of manifest.models) {
     const abs = path.join(/*turbopackIgnore: true*/ process.cwd(), entry.onnxPath);
     if (!fs.existsSync(abs)) continue;
-    const session = await ort.InferenceSession.create(abs, {
-      executionProviders: ["cpu"],
-    });
+    const session = await ort.InferenceSession.create(
+      new Uint8Array(fs.readFileSync(abs)),
+      { executionProviders: ["wasm"] }
+    );
     loaded.push({ entry, session });
   }
 
