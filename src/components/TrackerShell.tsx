@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Calendar,
@@ -15,17 +16,14 @@ import {
   Moon,
   Scale,
   Settings,
-  SlidersHorizontal,
   Sun,
   UserRound,
   UtensilsCrossed,
 } from "lucide-react";
 import {
-  ACTIVITY_CONFIG,
   calculateDailyTargets,
   calculateExerciseBurnKcal,
   DEFAULT_USER_PROFILE,
-  GOAL_CONFIG,
 } from "@/lib/calorie-engine";
 import {
   deleteFoodLogCloud,
@@ -40,24 +38,45 @@ import {
 } from "@/lib/supabase";
 import { useLocalStorageState } from "@/lib/use-local-storage";
 import { CalorieRing } from "@/components/CalorieRing";
-import { CommandPalette, type PaletteCommand } from "@/components/CommandPalette";
-import { FitnessTracker } from "@/components/FitnessTracker";
-import { FoodExplorer } from "@/components/FoodExplorer";
 import { FoodScanner } from "@/components/FoodScanner";
-import { MealTimeline } from "@/components/MealTimeline";
-import { ProgressProfileView } from "@/components/ProgressProfileView";
-import { SettingsModal } from "@/components/SettingsModal";
-import { SupabaseSyncModal } from "@/components/SupabaseSyncModal";
+import type { PaletteCommand } from "@/components/CommandPalette";
 import type {
-  ActivityLevel,
   LoggedFoodEntry,
   MacroProfile,
   MealSlot,
   UserProfile,
   WeightCheckIn,
-  WeightGoal,
   WorkoutEntry,
 } from "@/lib/types";
+
+const CommandPalette = dynamic(
+  () => import("@/components/CommandPalette").then((m) => m.CommandPalette),
+  { ssr: false }
+);
+const MealTimeline = dynamic(
+  () => import("@/components/MealTimeline").then((m) => m.MealTimeline),
+  { ssr: false }
+);
+const FoodExplorer = dynamic(
+  () => import("@/components/FoodExplorer").then((m) => m.FoodExplorer),
+  { ssr: false }
+);
+const FitnessTracker = dynamic(
+  () => import("@/components/FitnessTracker").then((m) => m.FitnessTracker),
+  { ssr: false }
+);
+const ProgressProfileView = dynamic(
+  () => import("@/components/ProgressProfileView").then((m) => m.ProgressProfileView),
+  { ssr: false }
+);
+const SupabaseSyncModal = dynamic(
+  () => import("@/components/SupabaseSyncModal").then((m) => m.SupabaseSyncModal),
+  { ssr: false }
+);
+const SettingsModal = dynamic(
+  () => import("@/components/SettingsModal").then((m) => m.SettingsModal),
+  { ssr: false }
+);
 
 type PrimaryMode = "food" | "fitness" | "profile";
 type FoodSubMode = "scan" | "meals" | "foods";
@@ -102,19 +121,16 @@ const MODE_NAV: Array<{
   shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "food", label: "Food & Scan", shortLabel: "Food", icon: UtensilsCrossed },
-  { id: "fitness", label: "Fitness Track", shortLabel: "Fitness", icon: Dumbbell },
-  { id: "profile", label: "Profile & Progress", shortLabel: "Profile", icon: UserRound },
+  { id: "food", label: "Food", shortLabel: "Food", icon: UtensilsCrossed },
+  { id: "fitness", label: "Fitness", shortLabel: "Fitness", icon: Dumbbell },
+  { id: "profile", label: "Profile", shortLabel: "Profile", icon: UserRound },
 ];
 
 export function TrackerShell({
   totalFoods,
   totalRecipes,
   totalExercises,
-  onnxReady,
-  ensembleModels,
   unifiedClasses,
-  yoloReady,
   geminiServerConfigured,
   supabaseConfigured,
 }: TrackerShellProps) {
@@ -414,13 +430,13 @@ export function TrackerShell({
 
   const waterGlasses = waterByDate[selectedDate] || 0;
   const activeModeLabel =
-    MODE_NAV.find((m) => m.id === mode)?.label ?? "Food & Scan";
+    MODE_NAV.find((m) => m.id === mode)?.label ?? "Food";
 
   const paletteCommands: PaletteCommand[] = [
     {
       id: "mode-food-scan",
       label: "Open Food Photo Scanner",
-      group: "Workspace",
+      group: "Food",
       hint: `${unifiedClasses} classes`,
       run: () => {
         switchMode("food");
@@ -430,7 +446,7 @@ export function TrackerShell({
     {
       id: "mode-food-meals",
       label: "Log Desi Meal & Timeline",
-      group: "Workspace",
+      group: "Food",
       hint: `${dayEntries.length} today`,
       run: () => {
         switchMode("food");
@@ -439,8 +455,8 @@ export function TrackerShell({
     },
     {
       id: "mode-food-db",
-      label: `Search ${totalFoods.toLocaleString()} Indian Foods & ${totalRecipes.toLocaleString()} Recipes`,
-      group: "Database",
+      label: `Search ${totalFoods.toLocaleString()} Foods & ${totalRecipes.toLocaleString()} Recipes`,
+      group: "Food",
       run: () => {
         switchMode("food");
         switchFoodSubMode("foods");
@@ -449,32 +465,32 @@ export function TrackerShell({
     {
       id: "mode-fitness",
       label: `Open Fitness Tracker (${totalExercises} Exercises)`,
-      group: "Workspace",
+      group: "Fitness",
       hint: `-${exerciseBurnKcal} kcal`,
       run: () => switchMode("fitness"),
     },
     {
       id: "mode-profile",
-      label: "Weight & Height Math · Progress Trends",
+      label: "Weight Check-In & Progress",
       group: "Profile",
       hint: `${targets.targetCalories} kcal`,
       run: () => switchMode("profile"),
     },
     {
       id: "open-supabase",
-      label: cloudEmail ? `Supabase Cloud Sync (${cloudEmail})` : "Connect Supabase Cloud Sync",
+      label: cloudEmail ? `Supabase Cloud Sync (${cloudEmail})` : "Connect Supabase Sync",
       group: "Cloud",
       run: () => setSyncOpen(true),
     },
     {
       id: "open-settings",
-      label: "Export Food / Workout CSV & Gemini Key",
+      label: "Export CSV & API Settings",
       group: "Settings",
       run: () => setSettingsOpen(true),
     },
     {
       id: "toggle-theme",
-      label: darkMode ? "Switch to Studio Light Mode" : "Switch to Studio Dark Mode",
+      label: darkMode ? "Light Mode" : "Dark Mode",
       group: "Appearance",
       run: toggleTheme,
     },
@@ -482,14 +498,14 @@ export function TrackerShell({
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* CadGen Studio Header Chrome */}
+      {/* Minimal CadGen Studio Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--glass)] backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => switchMode("food")}
-              className="inline-flex items-center gap-2 rounded-xl px-1.5 py-1 text-left transition hover:bg-[var(--bg-subtle)]"
+              className="inline-flex items-center gap-2 rounded-xl px-1 py-0.5 text-left transition hover:opacity-80"
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-fg)]">
                 <UtensilsCrossed className="h-4 w-4" />
@@ -498,23 +514,13 @@ export function TrackerShell({
                 ThaliLens
               </span>
             </button>
-
-            <span className="text-[var(--muted)] text-lg font-light hidden sm:inline">
-              /
+            <span className="text-[var(--muted)] font-light hidden sm:inline">/</span>
+            <span className="hidden sm:inline truncate text-sm font-semibold text-[var(--fg-dim)]">
+              {activeModeLabel}
             </span>
-
-            <div className="hidden sm:flex items-center gap-2.5 min-w-0">
-              <span className="truncate text-sm font-semibold tracking-tight text-[var(--fg-dim)]">
-                {activeModeLabel}
-              </span>
-              <span className="hidden xl:inline-block font-mono text-xs text-[var(--muted)] tabular-nums">
-                {profile.weightKg}kg &middot; {profile.heightCm}cm &middot;{" "}
-                {targets.targetCalories.toLocaleString()} kcal
-              </span>
-            </div>
           </div>
 
-          {/* Desktop Studio Segmented Switcher */}
+          {/* Desktop 3-Mode Switcher */}
           <nav
             aria-label="Primary app modes"
             className="hidden lg:inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] p-1"
@@ -526,7 +532,7 @@ export function TrackerShell({
                   key={id}
                   type="button"
                   onClick={() => switchMode(id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                     active
                       ? "bg-[var(--card)] text-[var(--fg)] shadow-xs"
                       : "text-[var(--muted)] hover:text-[var(--fg)]"
@@ -544,20 +550,8 @@ export function TrackerShell({
             })}
           </nav>
 
-          {/* Right Action Cluster (CadGen Command Trigger + Date + Supabase Sync + Primary Export Pill) */}
+          {/* Compact Action Strip */}
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setCommandOpen(true)}
-              aria-label="Open command palette"
-              className="hidden md:inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-[var(--fg-dim)] hover:bg-[var(--bg-subtle)]"
-            >
-              <Command className="h-3.5 w-3.5" />
-              <kbd className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--muted)]">
-                ⌘K
-              </kbd>
-            </button>
-
             <div className="flex items-center gap-0.5 rounded-full bg-[var(--bg-subtle)] px-1.5 py-1 text-xs font-semibold">
               <button
                 type="button"
@@ -605,8 +599,17 @@ export function TrackerShell({
 
             <button
               type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Commands (Ctrl+K)"
+              className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--fg-dim)] transition hover:text-[var(--fg)]"
+            >
+              <Command className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
               onClick={toggleTheme}
-              aria-label="Toggle studio dark mode"
+              aria-label="Toggle dark mode"
               className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--fg)] transition hover:bg-[var(--surface-2)]"
             >
               {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
@@ -616,7 +619,7 @@ export function TrackerShell({
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Export and settings"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 text-xs font-semibold text-[var(--primary-fg)] transition hover:opacity-90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--primary-fg)] transition hover:opacity-90"
             >
               <Settings className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Export</span>
@@ -625,10 +628,10 @@ export function TrackerShell({
         </div>
       </header>
 
-      {/* Main Content Workspace */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3.5 pt-4 pb-28 sm:px-6 lg:py-6 lg:pb-10">
+      {/* Main Content Canvas */}
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-28 sm:px-6 lg:py-6 lg:pb-12">
         {mode === "food" ? (
-          <div className="space-y-5">
+          <div className="space-y-4">
             {toastMsg ? (
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--emerald-soft)] px-4 py-2.5 text-xs font-bold text-[var(--emerald)]">
                 <span>{toastMsg}</span>
@@ -646,7 +649,7 @@ export function TrackerShell({
               <div className="inline-flex rounded-full bg-[var(--bg-subtle)] p-1">
                 {(
                   [
-                    { id: "scan", label: "Scan Photo", icon: Camera },
+                    { id: "scan", label: "Scan", icon: Camera },
                     {
                       id: "meals",
                       label: `Meals (${dayEntries.length})`,
@@ -678,196 +681,39 @@ export function TrackerShell({
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {onnxReady ? (
-                  <span className="hidden md:inline-flex items-center rounded-full bg-[var(--emerald-soft)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--emerald)]">
-                    {ensembleModels > 1
-                      ? `${ensembleModels}-Model ONNX · ${unifiedClasses} Classes`
-                      : `ONNX Ready · ${unifiedClasses} Classes`}
-                    {yoloReady ? " + YOLOv8n" : ""}
-                  </span>
-                ) : null}
-
-                <button
-                  type="button"
-                  onClick={() => switchMode("profile")}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--border-strong)]"
-                >
-                  <Scale className="h-3.5 w-3.5 text-[var(--muted)]" />
-                  <span className="tabular-nums">
-                    {profile.weightKg} kg &middot;{" "}
-                    <strong>{targets.targetCalories.toLocaleString()} kcal</strong>
-                  </span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => switchMode("profile")}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--border-strong)]"
+              >
+                <Scale className="h-3.5 w-3.5 text-[var(--muted)]" />
+                <span className="tabular-nums">
+                  {profile.weightKg}kg &middot;{" "}
+                  <strong>{targets.targetCalories.toLocaleString()} kcal</strong>
+                </span>
+              </button>
             </div>
 
             {foodSubMode === "scan" ? (
-              <div className="space-y-5">
-                <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-                  <div className="xl:col-span-8">
-                    <CalorieRing
-                      profile={profile}
-                      targets={targets}
-                      consumed={consumed}
-                      exerciseBurnKcal={exerciseBurnKcal}
-                      waterGlasses={waterGlasses}
-                      onUpdateWater={(delta) =>
-                        setWaterByDate((prev) => {
-                          const nextVal = Math.max(0, (prev[selectedDate] || 0) + delta);
-                          if (cloudUserId) {
-                            void upsertWaterCloud(cloudUserId, selectedDate, nextVal);
-                          }
-                          return { ...prev, [selectedDate]: nextVal };
-                        })
+              <div className="space-y-4">
+                <CalorieRing
+                  profile={profile}
+                  targets={targets}
+                  consumed={consumed}
+                  exerciseBurnKcal={exerciseBurnKcal}
+                  waterGlasses={waterGlasses}
+                  onUpdateWater={(delta) =>
+                    setWaterByDate((prev) => {
+                      const nextVal = Math.max(0, (prev[selectedDate] || 0) + delta);
+                      if (cloudUserId) {
+                        void upsertWaterCloud(cloudUserId, selectedDate, nextVal);
                       }
-                      onOpenBodyTab={() => switchMode("profile")}
-                      onOpenFitnessTab={() => switchMode("fitness")}
-                    />
-                  </div>
-
-                  {/* Quick Body Targets Card */}
-                  <div className="xl:col-span-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg)]">
-                          <SlidersHorizontal className="h-4 w-4" />
-                        </span>
-                        <h2 className="text-base font-bold tracking-tight">
-                          Your Body Targets
-                        </h2>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => switchMode("profile")}
-                        className="text-xs font-semibold text-[var(--fg-dim)] hover:text-[var(--fg)] hover:underline"
-                      >
-                        Full Profile &rarr;
-                      </button>
-                    </div>
-
-                    <div className="space-y-3">
-                      <div>
-                        <div className="flex justify-between text-xs">
-                          <span className="font-semibold text-[var(--muted)]">
-                            Weight
-                          </span>
-                          <span className="font-mono font-bold tabular-nums">
-                            {profile.weightKg} kg
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min={35}
-                          max={160}
-                          step={0.5}
-                          value={profile.weightKg}
-                          onChange={(e) =>
-                            updateProfileWithSync((p) => ({
-                              ...p,
-                              weightKg: Number(e.target.value),
-                            }))
-                          }
-                          className="mt-1 w-full accent-[var(--primary)]"
-                        />
-                      </div>
-
-                      <div>
-                        <div className="flex justify-between text-xs">
-                          <span className="font-semibold text-[var(--muted)]">
-                            Height
-                          </span>
-                          <span className="font-mono font-bold tabular-nums">
-                            {profile.heightCm} cm
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min={130}
-                          max={215}
-                          step={1}
-                          value={profile.heightCm}
-                          onChange={(e) =>
-                            updateProfileWithSync((p) => ({
-                              ...p,
-                              heightCm: Number(e.target.value),
-                            }))
-                          }
-                          className="mt-1 w-full accent-[var(--primary)]"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2.5 pt-1">
-                        <div>
-                          <label className="text-[11px] font-semibold text-[var(--muted)]">
-                            Activity
-                          </label>
-                          <select
-                            value={profile.activityLevel}
-                            onChange={(e) =>
-                              updateProfileWithSync((p) => ({
-                                ...p,
-                                activityLevel: e.target.value as ActivityLevel,
-                              }))
-                            }
-                            className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold"
-                          >
-                            {(Object.keys(ACTIVITY_CONFIG) as ActivityLevel[]).map(
-                              (k) => (
-                                <option key={k} value={k}>
-                                  {ACTIVITY_CONFIG[k].shortLabel} (&times;
-                                  {ACTIVITY_CONFIG[k].multiplier})
-                                </option>
-                              )
-                            )}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="text-[11px] font-semibold text-[var(--muted)]">
-                            Goal
-                          </label>
-                          <select
-                            value={profile.goal}
-                            onChange={(e) =>
-                              updateProfileWithSync((p) => ({
-                                ...p,
-                                goal: e.target.value as WeightGoal,
-                              }))
-                            }
-                            className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold"
-                          >
-                            {(Object.keys(GOAL_CONFIG) as WeightGoal[]).map((k) => (
-                              <option key={k} value={k}>
-                                {GOAL_CONFIG[k].shortLabel}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs flex items-center justify-between">
-                      <div>
-                        <div className="text-[11px] text-[var(--muted)]">
-                          Healthy Weight Range
-                        </div>
-                        <div className="font-mono font-bold tabular-nums">
-                          {targets.healthyWeightRangeKg[0]}&ndash;
-                          {targets.healthyWeightRangeKg[1]} kg
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[11px] text-[var(--muted)]">
-                          Net Balance
-                        </div>
-                        <div className="font-mono text-sm font-extrabold text-[var(--fg)] tabular-nums">
-                          {(Math.round(consumed.kcal) - exerciseBurnKcal).toLocaleString()} kcal
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                      return { ...prev, [selectedDate]: nextVal };
+                    })
+                  }
+                  onOpenBodyTab={() => switchMode("profile")}
+                  onOpenFitnessTab={() => switchMode("fitness")}
+                />
 
                 <FoodScanner
                   activeMealSlot={activeMealSlot}
@@ -931,7 +777,7 @@ export function TrackerShell({
         ) : null}
       </main>
 
-      {/* Phone-First Frosted CadGen Studio Floating Dock */}
+      {/* Phone-First Frosted CadGen Bottom Task Dock */}
       <nav
         aria-label="Mobile task mode switcher"
         className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 lg:hidden"
@@ -969,41 +815,47 @@ export function TrackerShell({
         </div>
       </nav>
 
-      <CommandPalette
-        open={commandOpen}
-        commands={paletteCommands}
-        onClose={() => setCommandOpen(false)}
-      />
+      {commandOpen ? (
+        <CommandPalette
+          open={commandOpen}
+          commands={paletteCommands}
+          onClose={() => setCommandOpen(false)}
+        />
+      ) : null}
 
-      <SupabaseSyncModal
-        open={syncOpen}
-        userEmail={cloudEmail}
-        syncing={cloudSyncing}
-        lastSyncedAt={lastSyncedAt}
-        onClose={() => setSyncOpen(false)}
-        onSyncNow={async () => {
-          if (cloudUserId) await pushAllToCloud(cloudUserId);
-        }}
-        onPullNow={async () => {
-          if (cloudUserId) await pullFromCloud(cloudUserId);
-        }}
-      />
+      {syncOpen ? (
+        <SupabaseSyncModal
+          open={syncOpen}
+          userEmail={cloudEmail}
+          syncing={cloudSyncing}
+          lastSyncedAt={lastSyncedAt}
+          onClose={() => setSyncOpen(false)}
+          onSyncNow={async () => {
+            if (cloudUserId) await pushAllToCloud(cloudUserId);
+          }}
+          onPullNow={async () => {
+            if (cloudUserId) await pullFromCloud(cloudUserId);
+          }}
+        />
+      ) : null}
 
-      <SettingsModal
-        open={settingsOpen}
-        geminiApiKey={geminiApiKey}
-        geminiServerConfigured={geminiServerConfigured}
-        entries={entries}
-        workouts={workouts}
-        onClose={() => setSettingsOpen(false)}
-        onChangeApiKey={setGeminiApiKey}
-        onClearDiary={() => {
-          setEntries([]);
-          setWorkouts([]);
-          setWeightHistory([]);
-          setWaterByDate({});
-        }}
-      />
+      {settingsOpen ? (
+        <SettingsModal
+          open={settingsOpen}
+          geminiApiKey={geminiApiKey}
+          geminiServerConfigured={geminiServerConfigured}
+          entries={entries}
+          workouts={workouts}
+          onClose={() => setSettingsOpen(false)}
+          onChangeApiKey={setGeminiApiKey}
+          onClearDiary={() => {
+            setEntries([]);
+            setWorkouts([]);
+            setWeightHistory([]);
+            setWaterByDate({});
+          }}
+        />
+      ) : null}
     </div>
   );
 }

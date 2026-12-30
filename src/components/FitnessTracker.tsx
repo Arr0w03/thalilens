@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   Check,
@@ -87,32 +87,13 @@ export function FitnessTracker({
   const [showInstructions, setShowInstructions] = useState(false);
   const [justLoggedId, setJustLoggedId] = useState<string | null>(null);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const metaLoadedRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/exercises?meta=1&limit=36", { signal: controller.signal })
-      .then((r) => r.json())
-      .then(
-        (d: {
-          items?: ExerciseItem[];
-          meta?: { muscles?: string[]; equipment?: string[] };
-        }) => {
-          if (d.meta?.muscles) setMusclesList(d.meta.muscles);
-          if (d.meta?.equipment) setEquipmentList(d.meta.equipment);
-          if (d.items && d.items.length > 0) {
-            setItems(d.items);
-            setSelected((prev) => prev ?? d.items?.[0] ?? null);
-          }
-        }
-      )
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    const isInitial = !metaLoadedRef.current;
+    const delay = isInitial ? 0 : 180;
 
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
@@ -121,13 +102,26 @@ export function FitnessTracker({
           category,
           muscle,
           equipment,
-          limit: "40",
+          limit: isInitial ? "36" : "40",
         });
+        if (isInitial) params.set("meta", "1");
+
         const res = await fetch(`/api/exercises?${params.toString()}`, {
           signal: controller.signal,
         });
-        const data = (await res.json()) as { items?: ExerciseItem[] };
-        setItems(data.items || []);
+        const data = (await res.json()) as {
+          items?: ExerciseItem[];
+          meta?: { muscles?: string[]; equipment?: string[] };
+        };
+        if (data.meta?.muscles) setMusclesList(data.meta.muscles);
+        if (data.meta?.equipment) setEquipmentList(data.meta.equipment);
+        metaLoadedRef.current = true;
+        if (data.items) {
+          setItems(data.items);
+          if (isInitial && data.items.length > 0) {
+            setSelected((prev) => prev ?? data.items?.[0] ?? null);
+          }
+        }
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setItems([]);
@@ -135,7 +129,7 @@ export function FitnessTracker({
       } finally {
         setLoading(false);
       }
-    }, 180);
+    }, delay);
 
     return () => {
       clearTimeout(timer);
@@ -239,35 +233,28 @@ export function FitnessTracker({
   return (
     <div className="space-y-5">
       {/* Top Active Burn Hero Summary */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 shadow-sm space-y-4">
+      <section className="rounded-[22px] border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--emerald-soft)] text-[var(--emerald)]">
-              <Dumbbell className="h-4.5 w-4.5" />
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--emerald-soft)] text-[var(--emerald)]">
+              <Dumbbell className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="font-serif text-xl font-semibold tracking-tight">
-                Fitness &amp; Exercise Tracker
-              </h2>
+              <h2 className="text-lg font-bold tracking-tight">Fitness Tracker</h2>
               <p className="text-xs text-[var(--muted)]">
-                {totalExercises.toLocaleString()} exercises from{" "}
-                <code>yuhonas/free-exercise-db</code> &amp; Compendium MET presets
+                {totalExercises.toLocaleString()} exercises &middot; {weightKg} kg MET burn
               </p>
             </div>
           </div>
-
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-mono tabular-nums">
-            Body Weight: <strong>{weightKg} kg</strong>
-          </div>
         </div>
 
-        {/* 4 Compact Stat Tiles */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {/* 3 Clean Stat Tiles */}
+        <div className="grid grid-cols-3 gap-2.5">
           <div className="rounded-xl bg-[var(--emerald-soft)]/70 px-3.5 py-2.5">
             <div className="text-[11px] font-medium text-[var(--emerald)]">
-              Burned Today
+              Burned
             </div>
-            <div className="font-mono text-xl font-extrabold text-[var(--emerald)] tabular-nums">
+            <div className="font-mono text-lg sm:text-xl font-extrabold text-[var(--emerald)] tabular-nums">
               &minus;{todayStats.burn}
               <span className="ml-1 text-xs font-semibold">kcal</span>
             </div>
@@ -275,29 +262,17 @@ export function FitnessTracker({
 
           <div className="rounded-xl bg-[var(--bg-subtle)] px-3.5 py-2.5">
             <div className="text-[11px] text-[var(--muted)]">Active Time</div>
-            <div className="font-mono text-xl font-extrabold tabular-nums">
+            <div className="font-mono text-lg sm:text-xl font-extrabold tabular-nums">
               {todayStats.mins}
               <span className="ml-1 text-xs font-normal text-[var(--muted)]">min</span>
             </div>
           </div>
 
           <div className="rounded-xl bg-[var(--bg-subtle)] px-3.5 py-2.5">
-            <div className="text-[11px] text-[var(--muted)]">Workouts</div>
-            <div className="font-mono text-xl font-extrabold tabular-nums">
-              {todayStats.count}
-              <span className="ml-1 text-xs font-normal text-[var(--muted)]">
-                {todayStats.volumeKg > 0 ? `(${todayStats.volumeKg} kg vol)` : "logged"}
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-[var(--primary-soft)]/80 px-3.5 py-2.5">
-            <div className="text-[11px] font-medium text-[var(--primary)]">
-              Net Calorie Balance
-            </div>
-            <div className="font-mono text-xl font-extrabold text-[var(--primary)] tabular-nums">
+            <div className="text-[11px] text-[var(--muted)]">Net Daily</div>
+            <div className="font-mono text-lg sm:text-xl font-extrabold tabular-nums">
               {netKcal.toLocaleString()}
-              <span className="ml-1 text-xs font-semibold">
+              <span className="ml-1 hidden sm:inline text-xs font-normal text-[var(--muted)]">
                 / {targetCalories.toLocaleString()}
               </span>
             </div>

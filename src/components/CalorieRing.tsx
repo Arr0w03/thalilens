@@ -73,35 +73,31 @@ export function CalorieRing({
   const waterPct = Math.min(100, Math.round((waterMl / Math.max(1, targets.waterMl)) * 100));
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]">
-              <Flame className="h-4 w-4" />
-            </span>
-            <h2 className="text-base font-bold tracking-tight">Daily Calorie Budget</h2>
-          </div>
-          <p className="mt-0.5 text-xs text-[var(--muted)]">
-            Calculated from your {profile.weightKg} kg &middot; {profile.heightCm} cm &middot;{" "}
-            {GOAL_CONFIG[profile.goal].shortLabel}
-          </p>
+    <div className="rounded-[22px] border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 shadow-xs">
+      <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[var(--border)]">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg)]">
+            <Flame className="h-4 w-4" />
+          </span>
+          <h2 className="text-base font-bold tracking-tight">Daily Budget</h2>
         </div>
 
         <button
           type="button"
           onClick={onOpenBodyTab}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] transition hover:border-[var(--primary)] hover:text-[var(--primary)]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--fg-dim)] transition hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
         >
-          <Scale className="h-3.5 w-3.5 text-[var(--primary)]" />
-          <span>Edit Weight &amp; Height</span>
+          <Scale className="h-3.5 w-3.5" />
+          <span className="tabular-nums">
+            {profile.weightKg}kg &middot; {GOAL_CONFIG[profile.goal].shortLabel}
+          </span>
         </button>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-[auto_1fr] items-center">
+      <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-[auto_1fr] items-center">
         {/* SVG Calorie Progress Ring */}
-        <div className="relative mx-auto flex h-44 w-44 items-center justify-center">
-          <svg className="h-44 w-44 -rotate-90" viewBox="0 0 156 156" aria-hidden="true">
+        <div className="relative mx-auto flex h-40 w-40 items-center justify-center">
+          <svg className="h-40 w-40 -rotate-90" viewBox="0 0 156 156" aria-hidden="true">
             <circle
               cx="78"
               cy="78"
@@ -142,7 +138,7 @@ export function CalorieRing({
 
         {/* Macros + BMR/TDEE pills */}
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-xl bg-[var(--bg-subtle)] px-3 py-2">
               <div className="text-[11px] text-[var(--muted)]">Food In</div>
               <div className="font-mono text-base font-bold tabular-nums">
@@ -153,7 +149,7 @@ export function CalorieRing({
             <button
               type="button"
               onClick={onOpenFitnessTab}
-              className="rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-left transition hover:ring-1 hover:ring-[var(--emerald)]"
+              className="rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-left transition hover:bg-[var(--surface-2)]"
             >
               <div className="flex items-center gap-1 text-[11px] text-[var(--muted)]">
                 <Dumbbell className="h-3 w-3 text-[var(--emerald)]" />
@@ -165,23 +161,11 @@ export function CalorieRing({
               </div>
             </button>
             <div className="rounded-xl bg-[var(--bg-subtle)] px-3 py-2">
-              <div className="text-[11px] text-[var(--muted)]">BMR / TDEE</div>
-              <div className="font-mono text-sm font-semibold tabular-nums">
-                {targets.bmr} <span className="text-[var(--muted)]">/</span> {targets.tdee}
-              </div>
-            </div>
-            <div className="rounded-xl bg-[var(--bg-subtle)] px-3 py-2">
-              <div className="text-[11px] text-[var(--muted)]">Indian BMI</div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-mono text-base font-bold tabular-nums">{targets.bmi}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                    targets.bmiCategoryIndia.tone === "normal"
-                      ? "bg-[var(--emerald-soft)] text-[var(--emerald)]"
-                      : "bg-[var(--primary-soft)] text-[var(--primary)]"
-                  }`}
-                >
-                  {targets.bmiCategoryIndia.tone === "normal" ? "Optimal" : targets.bmiCategoryIndia.label.split(" ")[0]}
+              <div className="text-[11px] text-[var(--muted)]">BMI · Goal</div>
+              <div className="flex items-center gap-1.5 font-mono text-sm font-bold tabular-nums">
+                <span>{targets.bmi}</span>
+                <span className="text-[11px] font-normal text-[var(--muted)]">
+                  / {targets.tdee}
                 </span>
               </div>
             </div>

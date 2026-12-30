@@ -54,8 +54,34 @@ const SAMPLE_DISHES = [
   { label: "Steamed Idli", src: "/samples/idli.jpg" },
   { label: "Chapati / Roti", src: "/samples/chapati.jpg" },
   { label: "Pani Puri", src: "/samples/pani-puri.jpg" },
-  { label: "Fried Rice", src: "/samples/fried-rice.jpg" },
 ];
+
+function downscaleImageDataUrl(rawUrl: string, maxDim = 896): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.onload = () => {
+      const w = img.naturalWidth || 640;
+      const h = img.naturalHeight || 640;
+      if (w <= maxDim && h <= maxDim && rawUrl.startsWith("data:image/jpeg")) {
+        resolve(rawUrl);
+        return;
+      }
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(rawUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.84));
+    };
+    img.onerror = () => resolve(rawUrl);
+    img.src = rawUrl;
+  });
+}
 
 const PREP_OPTIONS: Array<{ value: PreparationStyle; label: string; hint: string }> = [
   { value: "home", label: "Home", hint: "Light oil/ghee" },
@@ -220,12 +246,14 @@ export function FoodScanner({
       }
       const reader = new FileReader();
       reader.onload = () => {
-        const url = String(reader.result);
-        setImageDataUrl(url);
-        setCropBoxes([]);
-        setDetections([]);
-        setAnalysisMeta(null);
-        void runAnalysis(url, engine);
+        void (async () => {
+          const url = await downscaleImageDataUrl(String(reader.result));
+          setImageDataUrl(url);
+          setCropBoxes([]);
+          setDetections([]);
+          setAnalysisMeta(null);
+          void runAnalysis(url, engine);
+        })();
       };
       reader.readAsDataURL(file);
     },
@@ -424,66 +452,58 @@ export function FoodScanner({
   };
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-sm">
-      {/* Header + Engine Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]">
-              <Camera className="h-4 w-4" />
-            </span>
-            <h2 className="text-base font-bold tracking-tight">Indian Food Photo Scanner</h2>
-          </div>
-          <p className="mt-0.5 text-xs text-[var(--muted)]">
-            Upload, paste, or snap a meal photo. Supports multi-bowl Thali cropping &amp; home/dhaba oil calibration.
-          </p>
+    <div className="rounded-[22px] border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 shadow-xs">
+      {/* Compact Header + Engine Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 border-b border-[var(--border)]">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--fg)]">
+            <Camera className="h-4 w-4" />
+          </span>
+          <h2 className="text-base font-bold tracking-tight">Scan Meal</h2>
         </div>
 
         {/* Vision Engine Pill */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-1 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => {
-                setEngine("ensemble");
-                if (imageDataUrl) void runAnalysis(imageDataUrl, "ensemble", cropBoxes);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition ${
-                engine === "ensemble"
-                  ? "bg-[var(--card)] text-[var(--fg)] shadow-sm"
-                  : "text-[var(--muted)] hover:text-[var(--fg)]"
-              }`}
-            >
-              <Cpu className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Trained Ensemble (Free)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!hasGeminiKey) {
-                  onOpenSettings();
-                  return;
-                }
-                setEngine("gemini");
-                if (imageDataUrl) void runAnalysis(imageDataUrl, "gemini");
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition ${
-                engine === "gemini"
-                  ? "bg-[var(--card)] text-[var(--fg)] shadow-sm"
-                  : "text-[var(--muted)] hover:text-[var(--fg)]"
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--primary)]" />
-              <span>Gemini Thali AI</span>
-            </button>
-          </div>
+        <div className="inline-flex rounded-full bg-[var(--bg-subtle)] p-1 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => {
+              setEngine("ensemble");
+              if (imageDataUrl) void runAnalysis(imageDataUrl, "ensemble", cropBoxes);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 transition ${
+              engine === "ensemble"
+                ? "bg-[var(--card)] text-[var(--fg)] shadow-xs"
+                : "text-[var(--muted)] hover:text-[var(--fg)]"
+            }`}
+          >
+            <Cpu className="h-3.5 w-3.5 text-[var(--emerald)]" />
+            <span>Fast ONNX</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!hasGeminiKey) {
+                onOpenSettings();
+                return;
+              }
+              setEngine("gemini");
+              if (imageDataUrl) void runAnalysis(imageDataUrl, "gemini");
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 transition ${
+              engine === "gemini"
+                ? "bg-[var(--card)] text-[var(--fg)] shadow-xs"
+                : "text-[var(--muted)] hover:text-[var(--fg)]"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[var(--fg)]" />
+            <span>Thali AI</span>
+          </button>
         </div>
       </div>
 
-      {/* Controls Row: Meal Slot + Default Prep */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-semibold text-[var(--muted)] mr-1">Log into:</span>
+      {/* Meal Slot + Prep Style */}
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-1">
           {(["breakfast", "lunch", "snack", "dinner"] as MealSlot[]).map((slot) => (
             <button
               key={slot}
@@ -492,7 +512,7 @@ export function FoodScanner({
               className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
                 activeMealSlot === slot
                   ? "bg-[var(--primary)] text-[var(--primary-fg)]"
-                  : "border border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--muted)] hover:text-[var(--fg)]"
+                  : "bg-[var(--bg-subtle)] text-[var(--muted)] hover:text-[var(--fg)]"
               }`}
             >
               {slot}
@@ -500,19 +520,18 @@ export function FoodScanner({
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <ChefHat className="h-3.5 w-3.5 text-[var(--muted)]" />
-          <span className="text-xs font-semibold text-[var(--muted)]">Prep:</span>
+        <div className="flex items-center gap-1">
+          <ChefHat className="h-3.5 w-3.5 text-[var(--muted)] mr-0.5" />
           {PREP_OPTIONS.map((opt) => (
             <button
               key={opt.value}
               type="button"
               title={opt.hint}
               onClick={() => setDefaultPrep(opt.value)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
                 defaultPrep === opt.value
                   ? "bg-[var(--fg)] text-[var(--card)]"
-                  : "border border-[var(--border)] text-[var(--muted)] hover:text-[var(--fg)]"
+                  : "bg-[var(--bg-subtle)] text-[var(--muted)] hover:text-[var(--fg)]"
               }`}
             >
               {opt.label}
@@ -521,9 +540,13 @@ export function FoodScanner({
         </div>
       </div>
 
-      {/* Upload / Preview + Interactive Crop Canvas */}
-      <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-5 space-y-3">
+      {/* Focused Single-Column Studio Upload OR Split Results Canvas */}
+      <div
+        className={`mt-4 grid grid-cols-1 gap-5 ${
+          imageDataUrl || cameraOpen ? "lg:grid-cols-12" : ""
+        }`}
+      >
+        <div className={`${imageDataUrl || cameraOpen ? "lg:col-span-5" : ""} space-y-3`}>
           {cameraOpen ? (
             <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-black">
               <video
@@ -750,65 +773,54 @@ export function FoodScanner({
           />
 
           {/* 1-Click Sample Dishes */}
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
-              Try Verified Indian Dish Photos
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {SAMPLE_DISHES.map((sample) => (
-                <button
-                  key={sample.label}
-                  type="button"
-                  onClick={() => void handleSampleClick(sample.src)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)]/60 px-2.5 py-1 text-xs font-medium transition hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <Image
-                    src={sample.src}
-                    alt={sample.label}
-                    width={16}
-                    height={16}
-                    className="h-4 w-4 rounded-full object-cover"
-                  />
-                  <span>{sample.label}</span>
-                </button>
-              ))}
-            </div>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-1">
+            <span className="text-[11px] font-semibold text-[var(--muted)] mr-1">
+              Samples:
+            </span>
+            {SAMPLE_DISHES.map((sample) => (
+              <button
+                key={sample.label}
+                type="button"
+                onClick={() => void handleSampleClick(sample.src)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium transition hover:bg-[var(--surface-2)]"
+              >
+                <Image
+                  src={sample.src}
+                  alt={sample.label}
+                  width={16}
+                  height={16}
+                  className="h-4 w-4 rounded-full object-cover"
+                />
+                <span>{sample.label}</span>
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Right Recognition Results & Portion Controls */}
-        <div className="lg:col-span-7 space-y-3">
-          {error ? (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-700 dark:text-rose-300">
-              {error}
-            </div>
-          ) : null}
-
-          {analysisMeta ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)]/60 px-3.5 py-2.5 text-xs">
-              <div>
-                <span className="font-bold text-[var(--fg)]">{analysisMeta.modelName}</span>
-                {analysisMeta.plateSummary ? (
-                  <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-                    {analysisMeta.plateSummary}
-                  </p>
-                ) : null}
+        {/* Right Recognition Results & Portion Controls (only mounted when active) */}
+        {imageDataUrl || cameraOpen || error || detections.length > 0 ? (
+          <div className="lg:col-span-7 space-y-3">
+            {error ? (
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-[var(--rose)]">
+                {error}
               </div>
-              <span className="rounded-full bg-[var(--card)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--muted)]">
-                {analysisMeta.processingMs} ms
-              </span>
-            </div>
-          ) : null}
+            ) : null}
 
-          {detections.length === 0 && !analyzing ? (
-            <div className="flex h-full min-h-56 flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)]/30 p-6 text-center">
-              <p className="text-sm font-semibold">No food scanned yet</p>
-              <p className="mt-1 max-w-sm text-xs text-[var(--muted)]">
-                Upload an Indian food photo or click any sample dish on the left to identify the
-                dish, adjust home/restaurant/dhaba oil style, and calculate exact calories.
-              </p>
-            </div>
-          ) : null}
+            {analysisMeta ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs">
+                <div>
+                  <span className="font-bold text-[var(--fg)]">{analysisMeta.modelName}</span>
+                  {analysisMeta.plateSummary ? (
+                    <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                      {analysisMeta.plateSummary}
+                    </p>
+                  ) : null}
+                </div>
+                <span className="rounded-full bg-[var(--card)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--muted)]">
+                  {analysisMeta.processingMs} ms
+                </span>
+              </div>
+            ) : null}
 
           {detections.length > 0 ? (
             <div className="space-y-3">
@@ -1051,7 +1063,8 @@ export function FoodScanner({
             </div>
           ) : null}
         </div>
-      </div>
+      ) : null}
     </div>
+  </div>
   );
 }

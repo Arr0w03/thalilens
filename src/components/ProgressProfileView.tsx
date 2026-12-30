@@ -1,12 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useMemo, useState } from "react";
 import {
   Activity,
   Award,
   Check,
   Flame,
-  GitBranch,
   LineChart,
   Scale,
   Settings,
@@ -14,7 +14,6 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { BodyCalculator } from "@/components/BodyCalculator";
-import { OpenSourceCredits } from "@/components/OpenSourceCredits";
 import type {
   DailyTargets,
   LoggedFoodEntry,
@@ -23,7 +22,12 @@ import type {
   WorkoutEntry,
 } from "@/lib/types";
 
-type ProfileSubTab = "progress" | "calculator" | "stack";
+const OpenSourceCredits = dynamic(
+  () => import("@/components/OpenSourceCredits").then((m) => m.OpenSourceCredits),
+  { ssr: false }
+);
+
+type ProfileSubTab = "progress" | "calculator";
 
 interface ProgressProfileViewProps {
   profile: UserProfile;
@@ -52,6 +56,7 @@ export function ProgressProfileView({
   const [checkInWeight, setCheckInWeight] = useState<number>(profile.weightKg);
   const [checkInNote, setCheckInNote] = useState("");
   const [savedToast, setSavedToast] = useState(false);
+  const [showSources, setShowSources] = useState(false);
 
   const sortedWeights = useMemo(
     () => [...weightHistory].sort((a, b) => a.dateKey.localeCompare(b.dateKey)),
@@ -136,14 +141,12 @@ export function ProgressProfileView({
 
   return (
     <div className="space-y-5">
-      {/* Sub-mode Segmented Header + Quick Export Button */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 sm:p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--card)] p-3 sm:p-4 shadow-xs">
         <div className="flex gap-1.5 overflow-x-auto">
           {(
             [
-              { id: "progress", label: "Progress & Streaks", icon: LineChart },
-              { id: "calculator", label: "Weight & Height Math", icon: Scale },
-              { id: "stack", label: "GitHub & Models", icon: GitBranch },
+              { id: "progress", label: "Progress & Weight", icon: LineChart },
+              { id: "calculator", label: "Body & BMR", icon: Scale },
             ] as const
           ).map(({ id, label, icon: Icon }) => {
             const active = subTab === id;
@@ -152,9 +155,9 @@ export function ProgressProfileView({
                 key={id}
                 type="button"
                 onClick={() => setSubTab(id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
                   active
-                    ? "bg-[var(--fg)] text-[var(--card)] shadow-xs"
+                    ? "bg-[var(--primary)] text-[var(--primary-fg)] shadow-xs"
                     : "bg-[var(--bg-subtle)] text-[var(--muted)] hover:text-[var(--fg)]"
                 }`}
               >
@@ -168,10 +171,10 @@ export function ProgressProfileView({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-semibold hover:border-[var(--primary)]"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-semibold hover:border-[var(--border-strong)]"
         >
           <Settings className="h-3.5 w-3.5" />
-          <span>CSV Export &amp; Key</span>
+          <span>CSV &amp; Settings</span>
         </button>
       </div>
 
@@ -485,7 +488,22 @@ export function ProgressProfileView({
         />
       ) : null}
 
-      {subTab === "stack" ? <OpenSourceCredits /> : null}
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => setShowSources((v) => !v)}
+          className="text-xs font-semibold text-[var(--muted)] hover:text-[var(--fg)] underline underline-offset-4"
+        >
+          {showSources
+            ? "Hide Model Benchmarks & Open-Source Datasets"
+            : "View Model Benchmarks & Open-Source Datasets"}
+        </button>
+        {showSources ? (
+          <div className="mt-4">
+            <OpenSourceCredits />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
