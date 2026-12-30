@@ -6,6 +6,16 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   outputFileTracingIncludes: {
+    "/": [
+      "./models/ensemble/mobilenetv3_custom*",
+      "./models/ensemble/ensemble_manifest.json",
+      "./models/yolo-indian-food/**",
+    ],
+    "/api/health": [
+      "./models/ensemble/mobilenetv3_custom*",
+      "./models/ensemble/ensemble_manifest.json",
+      "./models/yolo-indian-food/**",
+    ],
     "/api/analyze-food": [
       "./models/ensemble/mobilenetv3_custom_int8.onnx",
       "./models/ensemble/mobilenetv3_custom_config.json",
