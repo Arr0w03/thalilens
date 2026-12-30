@@ -1,0 +1,167 @@
+{
+  "unifiedClassCount": 121,
+  "modelsCount": 5,
+  "calibration": {
+    "vit46": {
+      "temperature": 0.65,
+      "weight": 0.42
+    },
+    "krithiga20": {
+      "temperature": 0.85,
+      "weight": 0.3
+    },
+    "bharat15": {
+      "temperature": 0.85,
+      "weight": 0.16
+    },
+    "mobilenetv3_custom": {
+      "temperature": 0.65,
+      "weight": 0.08
+    },
+    "dima80": {
+      "temperature": 0.85,
+      "weight": 0.04
+    }
+  },
+  "customTraining": {
+    "architecture": "MobileNetV3-Large (timm)",
+    "bestValAcc": 0.7948,
+    "history": [
+      {
+        "epoch": 1,
+        "trainLoss": 1.738,
+        "trainAcc": 0.663,
+        "valAcc": 0.7329,
+        "seconds": 733.5
+      },
+      {
+        "epoch": 2,
+        "trainLoss": 0.9589,
+        "trainAcc": 0.9145,
+        "valAcc": 0.7844,
+        "seconds": 519.1
+      },
+      {
+        "epoch": 3,
+        "trainLoss": 0.7852,
+        "trainAcc": 0.9765,
+        "valAcc": 0.7948,
+        "seconds": 525.1
+      }
+    ]
+  },
+  "benchmarks": {
+    "bharat_test": {
+      "label": "bharat-raghunathan/indian-foods-dataset (Test Split)",
+      "totalImages": 961,
+      "evaluationMode": "coarse-superclass",
+      "scores": {
+        "vit46": {
+          "samples": 961,
+          "top1Acc": 0.9532,
+          "top3Acc": 0.9834
+        },
+        "dima80": {
+          "samples": 961,
+          "top1Acc": 0.2758,
+          "top3Acc": 0.3476
+        },
+        "krithiga20": {
+          "samples": 961,
+          "top1Acc": 0.5588,
+          "top3Acc": 0.6035
+        },
+        "bharat15": {
+          "samples": 961,
+          "top1Acc": 0.9667,
+          "top3Acc": 0.9906
+        },
+        "mobilenetv3_custom": {
+          "samples": 961,
+          "top1Acc": 0.692,
+          "top3Acc": 0.8502
+        },
+        "calibrated_ensemble": {
+          "samples": 961,
+          "top1Acc": 0.9542,
+          "top3Acc": 0.9865
+        }
+      }
+    },
+    "sohl_test": {
+      "label": "SohlHealth/enhanced-indian-food-classification (Test Split)",
+      "totalImages": 1026,
+      "evaluationMode": "fine-grained",
+      "scores": {
+        "vit46": {
+          "samples": 1026,
+          "top1Acc": 0.8733,
+          "top3Acc": 0.9162
+        },
+        "dima80": {
+          "samples": 1026,
+          "top1Acc": 0.2242,
+          "top3Acc": 0.2651
+        },
+        "krithiga20": {
+          "samples": 1026,
+          "top1Acc": 0.9074,
+          "top3Acc": 0.9581
+        },
+        "bharat15": {
+          "samples": 1026,
+          "top1Acc": 0.3986,
+          "top3Acc": 0.4279
+        },
+        "mobilenetv3_custom": {
+          "samples": 1026,
+          "top1Acc": 0.6218,
+          "top3Acc": 0.7963
+        },
+        "calibrated_ensemble": {
+          "samples": 1026,
+          "top1Acc": 0.9211,
+          "top3Acc": 0.9864
+        }
+      }
+    },
+    "rajistics_test": {
+      "label": "rajistics/indian_food_images (Test Split)",
+      "totalImages": 941,
+      "evaluationMode": "fine-grained",
+      "scores": {
+        "vit46": {
+          "samples": 941,
+          "top1Acc": 0.9022,
+          "top3Acc": 0.9288
+        },
+        "dima80": {
+          "samples": 941,
+          "top1Acc": 0.2147,
+          "top3Acc": 0.2604
+        },
+        "krithiga20": {
+          "samples": 941,
+          "top1Acc": 0.9171,
+          "top3Acc": 0.9798
+        },
+        "bharat15": {
+          "samples": 941,
+          "top1Acc": 0.4176,
+          "top3Acc": 0.4485
+        },
+        "mobilenetv3_custom": {
+          "samples": 941,
+          "top1Acc": 0.6132,
+          "top3Acc": 0.7758
+        },
+        "calibrated_ensemble": {
+          "samples": 941,
+          "top1Acc": 0.9479,
+          "top3Acc": 0.9872
+        }
+      }
+    }
+  },
+  "fusionMethod": "support_normalized"
+}
